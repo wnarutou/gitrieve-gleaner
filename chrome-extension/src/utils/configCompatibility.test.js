@@ -71,6 +71,37 @@ test('server log retention uses the upstream default and is exported as a nested
   })).server.logRetentionMonths, 6);
 });
 
+test('initial clone batch size is omitted when off, preserving legacy exports', () => {
+  for (const settings of [{}, { cloneBatchSize: 0 }]) {
+    const config = JSON.parse(ConfigGenerator.generateJSON(urls, settings));
+    assert(!Object.hasOwn(config.repository[0], 'cloneBatchSize'));
+    assert.doesNotMatch(ConfigGenerator.generateYAML(urls, settings), /cloneBatchSize:/);
+  }
+});
+
+test('initial clone batch size exports as an integer on each repository with the required cache and depth', () => {
+  const repositories = [...urls, { url: 'https://github.com/owner/second' }];
+  const settings = { cloneBatchSize: 50 };
+  const config = JSON.parse(ConfigGenerator.generateJSON(repositories, settings));
+  assert(!Object.hasOwn(config, 'cloneBatchSize'));
+  assert.deepEqual(config.repository.map(({ cloneBatchSize, useCache, depth }) => ({
+    cloneBatchSize, useCache, depth
+  })), [
+    { cloneBatchSize: 50, useCache: true, depth: 0 },
+    { cloneBatchSize: 50, useCache: true, depth: 0 }
+  ]);
+  assert.equal(ConfigGenerator.generateYAML(repositories, settings)
+    .match(/^    cloneBatchSize: 50$/gm)?.length, 2);
+});
+
+test('invalid saved initial clone batch sizes cannot be exported', () => {
+  for (const cloneBatchSize of [-1, 1.5, 'abc', '', null, true, Number.MAX_SAFE_INTEGER + 1]) {
+    for (const format of ['generateYAML', 'generateJSON']) {
+      assert.throws(() => ConfigGenerator[format](urls, { cloneBatchSize }), /cloneBatchSize/);
+    }
+  }
+});
+
 test('GitHub account pool defaults remain compatible and custom accounts reach YAML and JSON', () => {
   const defaults = ConfigGenerator.generateFullConfig(urls);
   assert.deepEqual(defaults.githubAccounts, []);
@@ -142,6 +173,7 @@ test('real classic service worker reports incompatible saved storage instead of 
 test('classic service worker uses saved settings, fills partial server defaults and matches the utility export', async () => {
   const stored = {
     server: { port: '9001', logRetentionMonths: 6 },
+    cloneBatchSize: 50,
     githubAccounts: [{ name: 'alice', token: 'alice-secret' }],
     githubAccountConcurrency: 4,
     storageDestinations: [{ name: 'backup', type: 'file', path: '/data # archive' }],
@@ -153,6 +185,7 @@ test('classic service worker uses saved settings, fills partial server defaults 
   assert.equal(config.server.port, '9001');
   assert.equal(config.server.dbPath, '/app/data/gitrieve.db');
   assert.equal(config.server.logRetentionMonths, 6);
+  assert.equal(config.repository[0].cloneBatchSize, 50);
   assert.deepEqual(config.githubAccounts, [{ name: 'alice', token: 'alice-secret' }]);
   assert.equal(config.githubAccountConcurrency, 4);
   assert.equal(config.retryMaxCount, 8);

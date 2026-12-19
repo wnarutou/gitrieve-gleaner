@@ -109,6 +109,12 @@
                     </div>
 
                     <div class="config-item">
+                        <label for="clone-batch-size">首次克隆批次大小（cloneBatchSize）</label>
+                        <input type="number" id="clone-batch-size" value="0" min="0" step="1">
+                        <p class="help-text">应用于所有导出的仓库。0 为关闭；首次全量克隆经常中断时可尝试 50。启用需要 gitrieve 运行环境中有原生 Git，并且远端支持分批抓取。</p>
+                    </div>
+
+                    <div class="config-item">
                         <label>
                             <input type="checkbox" id="download-releases" checked>
                             下载发布包

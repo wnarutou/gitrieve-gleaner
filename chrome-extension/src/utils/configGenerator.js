@@ -67,6 +67,7 @@ class ConfigGenerator {
           path: '/app/repo'
         }
       ],
+      cloneBatchSize: 0,
       downloadReleases: true,
       downloadIssues: true,
       downloadWiki: true,
@@ -150,6 +151,14 @@ class ConfigGenerator {
     return merged;
   }
 
+  static parseCloneBatchSize(value = 0) {
+    const size = typeof value === 'string' && /^\d+$/.test(value.trim()) ? Number(value) : value;
+    if (!Number.isSafeInteger(size) || size < 0) {
+      throw new Error('首次克隆批次大小（cloneBatchSize）必须是非负整数');
+    }
+    return size;
+  }
+
   /**
    * 从GitHub URL生成单个仓库配置
    * @param {string} url - GitHub仓库URL
@@ -169,6 +178,7 @@ class ConfigGenerator {
     const repo = urlParts[domainIndex + 2];
     const name = title && title.trim() ? this.sanitizeName(title) : repo;
     const destinations = this.resolveDestinations(settings.storageDestinations);
+    const cloneBatchSize = this.parseCloneBatchSize(settings.cloneBatchSize);
 
     return {
       name: name,
@@ -178,6 +188,7 @@ class ConfigGenerator {
       useCache: true,
       allBranches: true,
       depth: 0,
+      ...(cloneBatchSize > 0 ? { cloneBatchSize } : {}),
       downloadReleases: settings.downloadReleases !== false,
       downloadIssues: settings.downloadIssues !== false,
       downloadWiki: settings.downloadWiki !== false,
@@ -264,6 +275,9 @@ class ConfigGenerator {
         yamlLines.push('    useCache: ' + (repo.useCache ? 'True' : 'False'));
         yamlLines.push('    allBranches: ' + (repo.allBranches ? 'True' : 'False'));
         yamlLines.push('    depth: ' + repo.depth);
+        if (repo.cloneBatchSize > 0) {
+          yamlLines.push('    cloneBatchSize: ' + repo.cloneBatchSize);
+        }
         yamlLines.push('    downloadReleases: ' + (repo.downloadReleases ? 'True' : 'False'));
         yamlLines.push('    downloadIssues: ' + (repo.downloadIssues ? 'True' : 'False'));
         yamlLines.push('    downloadWiki: ' + (repo.downloadWiki ? 'True' : 'False'));

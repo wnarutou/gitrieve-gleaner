@@ -125,6 +125,33 @@ test('server log retention defaults old settings, saves valid values and blocks 
   assert.equal(retention.value, 2, 'reset restores the upstream default');
 });
 
+test('initial clone batch size defaults to off, persists valid integers, and can be reset', async () => {
+  const initial = { downloadWiki: false };
+  const page = optionsPage(initial);
+  await page.context.loadSettings();
+  const input = page.elements.get('clone-batch-size');
+  assert.equal(input?.value, 0);
+  assert.deepEqual(page.stored, initial, 'loading old settings must not rewrite them');
+
+  input.value = '50';
+  await page.context.saveSettings();
+  assert.equal(page.stored.cloneBatchSize, 50);
+  await page.context.loadSettings();
+  assert.equal(input.value, 50);
+
+  for (const invalid of ['', '-1', '1.5', '9007199254740992']) {
+    input.value = invalid;
+    await page.context.saveSettings();
+    assert.equal(page.stored.cloneBatchSize, 50, `must not save ${JSON.stringify(invalid)}`);
+    assert.match(page.elements.get('status-message').textContent, /cloneBatchSize/);
+  }
+
+  page.context.resetSettings();
+  assert.equal(input.value, 0);
+  await page.context.saveSettings();
+  assert.equal(page.stored.cloneBatchSize, 0);
+});
+
 test('GitHub account pool loads, saves, validates and resets without breaking legacy settings', async () => {
   const page = optionsPage({
     githubToken: 'legacy-secret',

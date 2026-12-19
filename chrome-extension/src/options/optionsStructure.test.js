@@ -32,6 +32,7 @@ parentDivOpeningTag('retry-max-count');
 parentDivOpeningTag('retry-base-delay');
 parentDivOpeningTag('sync-overdue-grace');
 parentDivOpeningTag('sync-stuck-threshold');
+parentDivOpeningTag('clone-batch-size');
 parentDivOpeningTag('server-log-retention-months');
 parentDivOpeningTag('github-account-concurrency');
 assert(html.includes('id="github-accounts"'), '选项页应提供 GitHub 账号池容器');

@@ -24,6 +24,7 @@ const elements = {
     storageDestinations: document.getElementById('storage-destinations'),
     storageCompatibilityNotice: document.getElementById('storage-compatibility-notice'),
     addDestinationBtn: document.getElementById('add-destination-btn'),
+    cloneBatchSize: document.getElementById('clone-batch-size'),
     downloadReleases: document.getElementById('download-releases'),
     downloadIssues: document.getElementById('download-issues'),
     downloadWiki: document.getElementById('download-wiki'),
@@ -374,6 +375,7 @@ async function loadSettings() {
         updateCronFieldVisibility();
         destinationState = resolveDestinations(settings.storageDestinations);
         renderDestinations();
+        elements.cloneBatchSize.value = settings.cloneBatchSize;
         elements.downloadReleases.checked = settings.downloadReleases;
         elements.downloadIssues.checked = settings.downloadIssues;
         elements.downloadWiki.checked = settings.downloadWiki;
@@ -430,6 +432,14 @@ async function saveSettings() {
         const validationErrors = validateDestinations(destinations);
         if (validationErrors.length > 0) {
             showStatusMessage('存储目的地配置有误：' + validationErrors.join('；'), true);
+            return;
+        }
+
+        let cloneBatchSize;
+        try {
+            cloneBatchSize = ConfigGenerator.parseCloneBatchSize(elements.cloneBatchSize.value);
+        } catch (error) {
+            showStatusMessage(error.message, true);
             return;
         }
 
@@ -492,6 +502,7 @@ async function saveSettings() {
             filenameTemplate: elements.filenameTemplate.value,
             ...cronSettings,
             storageDestinations: destinations,
+            cloneBatchSize,
             downloadReleases: elements.downloadReleases.checked,
             downloadIssues: elements.downloadIssues.checked,
             downloadWiki: elements.downloadWiki.checked,
@@ -541,6 +552,7 @@ function resetSettings() {
         updateCronFieldVisibility();
         destinationState = DEFAULT_SETTINGS.storageDestinations.map(d => ({ ...d }));
         renderDestinations();
+        elements.cloneBatchSize.value = DEFAULT_SETTINGS.cloneBatchSize;
         elements.downloadReleases.checked = DEFAULT_SETTINGS.downloadReleases;
         elements.downloadIssues.checked = DEFAULT_SETTINGS.downloadIssues;
         elements.downloadWiki.checked = DEFAULT_SETTINGS.downloadWiki;

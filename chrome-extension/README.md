@@ -70,8 +70,9 @@
 
 ### 与新版 gitrieve 的兼容性
 
-已核对上游 [2026-10-23 的最新配置（4b7338d）](https://github.com/wnarutou/gitrieve/tree/4b7338d01cdf0b462955ac539eddc0ae2f286bb3)：
+兼容上游 [2026-10-23 的配置（4b7338d）](https://github.com/wnarutou/gitrieve/tree/4b7338d01cdf0b462955ac539eddc0ae2f286bb3)，并跟进了 [首次克隆断点续跑更新（8d202e6）](https://github.com/wnarutou/gitrieve/commit/8d202e685a3818653e3ebf3e01ea650b3091b05f)：
 
+- **首次克隆批次大小**（`cloneBatchSize`）：默认 `0`（关闭），关闭时从 YAML 和 JSON 中省略；设为正整数后，两个格式都会把它写入每个仓库。首次全量克隆经常中断时可尝试 `50`。扩展已生成所需的 `useCache: true` 和 `depth: 0`；还需支持该参数的 gitrieve、运行环境中的原生 Git，以及远端支持 Git 协议 v2、浅抓取、`blob:none` 过滤和按对象 ID 抓取。已有代码缓存和 Wiki 不受此设置影响。
 - 上游已移除 S3，只接受 `type: file`。扩展支持多个本地文件目的地，每个仓库引用全部目的地。
 - 旧 S3 设置不会自动转成本地路径。导出时会提示打开选项页；将旧目的地切换为“本地文件”并填写路径，或删除该目的地，然后保存。打开选项页不会修改原设置，保存成功后才清理旧 S3 字段。
 - 路径指向 **gitrieve 的运行环境**。Docker 部署请使用已挂载的容器目录；扩展保留默认 `/app/repo` 和 `/app/data/gitrieve.db`，上游示例的相对仓库路径为 `./repo`。
@@ -82,13 +83,13 @@
 - 上游双账号示例使用 `githubApiConcurrency: 4`、`cocurrencyNum: 12`，这些是示例取值。扩展继续默认输出 `2` 和 `6`，已有自定义设置不变；上游省略这两个字段时的程序默认值分别为 `2` 和 `3`。
 - 账号池 Token 会通过 `chrome.storage.sync` 同步到登录 Chrome 的 Google 账号，并以明文嵌入导出的配置，请妥善保管导出文件。
 
-10 月 14 日之后的上游更新未新增或删除上述配置字段。维护模式通过 gitrieve Web UI/API 操作，新增的 `stop_grace_period: 10m` 属于 Docker Compose 参数，不写入扩展生成的配置；Git 网络空闲超时和 Wiki/评论同步修复也无需新增配置项。容器升级流程见[上游维护说明](https://github.com/wnarutou/gitrieve/blob/4b7338d01cdf0b462955ac539eddc0ae2f286bb3/README_zh.md#升级前进入维护模式)。
+维护模式通过 gitrieve Web UI/API 操作，`stop_grace_period: 10m` 属于 Docker Compose 参数，不写入扩展生成的配置。容器升级流程见[上游维护说明](https://github.com/wnarutou/gitrieve/blob/4b7338d01cdf0b462955ac539eddc0ae2f286bb3/README_zh.md#升级前进入维护模式)。
 
-本次兼容验证使用上游 `ParseImport`、`ValidateImport` 和实际配置读取流程，覆盖默认配置、旧单 Token 设置及含特殊字符的多账号池设置；YAML 与 JSON 的解析结果一致。
+此前的兼容验证使用上游 `ParseImport`、`ValidateImport` 和实际配置读取流程，覆盖默认配置、旧单 Token 设置及含特殊字符的多账号池设置；YAML 与 JSON 的解析结果一致。
 
 选项页与后台共用默认设置和配置生成器，YAML 会保护路径、名称和令牌中的特殊字符。
 
-开发验证：在 `chrome-extension` 下运行 `npm test`，覆盖账号池与其他配置导出、旧设置转换、service worker 加载、URL 去重和 cron 分配。
+开发验证：在 `chrome-extension` 下运行 `npm test`，覆盖首次克隆批次大小、账号池与其他配置导出、旧设置转换、service worker 加载、URL 去重和 cron 分配。
 
 ## 权限说明
 
